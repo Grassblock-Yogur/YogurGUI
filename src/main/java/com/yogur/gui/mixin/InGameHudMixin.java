@@ -1,6 +1,5 @@
 package com.yogur.gui.mixin;
 
-import com.yogur.gui.EquipmentHud;
 import com.yogur.gui.YogurGuiClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.DeltaTracker;
@@ -31,7 +30,6 @@ public abstract class InGameHudMixin {
   context.pose().pushMatrix();
   try { context.pose().translate(0,delta); ((InGameHudMixin)(Object)hud).extractItemHotbar(context,ticks); }
   finally { context.pose().popMatrix(); }
-  EquipmentHud.render(context);
  }
  @Unique private static int yogurgui$mirror(int y) {
   int baseline = Minecraft.getInstance().getWindow().getGuiScaledHeight() - 39;
@@ -79,3 +77,4 @@ public abstract class InGameHudMixin {
   finally { context.pose().popMatrix(); }
  }
 }
+
