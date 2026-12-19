@@ -14,6 +14,8 @@ public final class Config {
  public boolean armor = true;
  public boolean statusEffects = true;
  public int topOffset = 4;
+ public int heldTotemScale = 100;
+ public int totemActivationScale = 100;
  private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
  private static Path path() { return FabricLoader.getInstance().getConfigDir().resolve("yogurgui.json"); }
  public static Config load() {
@@ -21,6 +23,9 @@ public final class Config {
    if (Files.exists(path())) {
     Config config = GSON.fromJson(Files.readString(path()), Config.class);
     if (config != null) {
+     config.topOffset = Math.max(0, Math.min(100, config.topOffset));
+     config.heldTotemScale = Math.max(25, Math.min(200, config.heldTotemScale));
+     config.totemActivationScale = Math.max(25, Math.min(200, config.totemActivationScale));
      return config;
     }
    }

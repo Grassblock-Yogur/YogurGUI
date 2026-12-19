@@ -1,5 +1,5 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.20.1' }
-version = '1.0.32+mc26.4'
+version = '1.0.33+mc26.4'
 group = 'com.yogur'
 base { archivesName = 'yogurgui' }
 repositories { maven { url = 'https://libraries.minecraft.net/'; metadataSources { mavenPom(); artifact() } }; mavenCentral(); maven { url = 'https://maven.terraformersmc.com/releases/' } }
