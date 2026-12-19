@@ -7,7 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public final class Config {
- public boolean enabled = false;
+ public boolean enabled = true;
  public boolean hotbar = true;
  public boolean health = true;
  public boolean hunger = true;
@@ -28,6 +28,9 @@ public final class Config {
     Config config = GSON.fromJson(Files.readString(path()), Config.class);
     if (config != null) {
      if (config.equipmentDurability == null) config.equipmentDurability = DurabilityMode.BAR;
+                    config.equipmentWarningValue = Math.max(1, Math.min(100, config.equipmentWarningValue));
+                    config.equipmentWarningFraction = Math.max(0.01, Math.min(1.0, config.equipmentWarningFraction));
+                    config.topOffset = Math.max(0, Math.min(100, config.topOffset));
      return config;
     }
    }

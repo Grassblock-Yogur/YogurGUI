@@ -2,7 +2,7 @@ plugins { id 'net.fabricmc.fabric-loom' version '1.15.5' }
 version = '1.0.31+mc26.3'
 group = 'com.yogur'
 base { archivesName = 'yogurgui' }
-repositories { mavenCentral(); maven { url = 'https://maven.terraformersmc.com/releases/' } }
+repositories { maven { url = 'https://libraries.minecraft.net/'; metadataSources { mavenPom(); artifact() } }; mavenCentral(); maven { url = 'https://maven.terraformersmc.com/releases/' } }
 dependencies {
  minecraft 'com.mojang:minecraft:26.3'
  implementation 'net.fabricmc:fabric-loader:0.19.5'

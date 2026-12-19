@@ -8,8 +8,8 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-GAME = Path('C:/Users/Administrator/.gradle/caches/fabric-loom/26.3/minecraft-merged.jar')
-JAR = ROOT / 'build/libs/yogurgui-1.0.29+mc26.3.jar'
+GAME = Path.home() / '.gradle/caches/fabric-loom/26.3/minecraft-merged.jar'
+JAR = ROOT / 'build/libs/yogurgui-1.0.31+mc26.3.jar'
 TARGETS = {
     'InGameHudMixin': 'net.minecraft.client.gui.Hud',
     'StatusEffectHudMixin': 'net.minecraft.client.gui.Hud',
@@ -23,12 +23,13 @@ def javap(path, name, *flags):
 with zipfile.ZipFile(JAR) as jar:
     assert jar.testzip() is None
     meta = json.loads(jar.read('fabric.mod.json'))
-    assert meta['id'] == 'yogurgui' and meta['version'] == '1.0.29+mc26.3'
+    assert meta['id'] == 'yogurgui' and meta['version'] == '1.0.31+mc26.3'
     assert meta['depends']['minecraft'] == '=26.3' and meta['depends']['java'] == '>=25'
     mixins = json.loads(jar.read('yogurgui.mixins.json'))
     assert mixins['required'] and mixins['compatibilityLevel'] == 'JAVA_25'
     assert mixins['injectors']['defaultRequire'] == 1
-    assert set(mixins['client']) == set(TARGETS)
+    assert set(TARGETS).issubset(set(mixins['client']))
+    assert 'AppleSkinHudOverlayHandlerMixin' in mixins['client']
     for name in ('LICENSE', 'LICENSE-ArmorHUD'):
         license_text = jar.read(name).decode()
         assert 'Permission is hereby granted' in license_text

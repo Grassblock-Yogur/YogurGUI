@@ -6,16 +6,6 @@ version = project.mod_version
 group = project.maven_group
 base { archivesName = project.archives_base_name }
 repositories {
-    exclusiveContent {
-        forRepository { maven { url = uri('local-maven') } }
-        filter {
-            includeModule('net.fabricmc', 'yarn')
-            includeModule('net.fabricmc', 'intermediary')
-            includeModule('net.fabricmc', 'sponge-mixin')
-            includeGroup('org.ow2.asm')
-            includeGroup('io.github.llamalad7')
-        }
-    }
     mavenCentral()
     maven { url = uri('https://maven.fabricmc.net/') }
     maven { url = uri('https://maven.terraformersmc.com/releases/') }
@@ -23,9 +13,9 @@ repositories {
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     mappings "net.fabricmc:yarn:${yarn_mappings}:v2"
-    modImplementation files('libs/fabric-loader-0.19.3.jar')
+    modImplementation 'net.fabricmc:fabric-loader:0.19.5'
     modImplementation 'net.fabricmc.fabric-api:fabric-api:0.141.6+1.21.11'
-    modCompileOnly files('libs/modmenu.jar')
+    modCompileOnly 'com.terraformersmc:modmenu:17.0.0'
 }
 processResources {
     inputs.property 'version', project.version

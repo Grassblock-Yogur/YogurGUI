@@ -8,7 +8,7 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-GAME = Path('C:/Users/Administrator/.gradle/caches/fabric-loom/26.4/minecraft-merged.jar')
+GAME = Path.home() / '.gradle/caches/fabric-loom/26.4/minecraft-merged.jar'
 JAR = ROOT / 'build/libs/yogurgui-1.0.32+mc26.4.jar'
 TARGETS = {
     'InGameHudMixin': 'net.minecraft.client.gui.Hud',
