@@ -6,23 +6,15 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-/** Optional AppleSkin compatibility: move its food overlays to YogurGUI's top HUD. */
 @Pseudo
 @Mixin(targets = "squeek.appleskin.client.HUDOverlayHandler", remap = false)
-public abstract class AppleSkinHudOverlayHandlerMixin {
-    @ModifyVariable(method = "onPreRenderFood", at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 0)
-    private int yogurgui$movePreFoodOverlay(int top) {
-        return yogurgui$topFoodY(top);
-    }
-
-    @ModifyVariable(method = "onRenderFood", at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 0)
-    private int yogurgui$moveFoodOverlay(int top) {
-        return yogurgui$topFoodY(top);
-    }
-
-    private static int yogurgui$topFoodY(int originalTop) {
-        return YogurGuiClient.CONFIG.enabled
-                ? YogurGuiClient.CONFIG.topOffset + 31
-                : originalTop;
+abstract class AppleSkinHudOverlayHandlerMixin {
+    @ModifyVariable(method = {
+        "onPreRenderFood(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/entity/player/Player;II)V",
+        "onRenderFood(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/entity/player/Player;II)V"
+    }, at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 2)
+    private int yogurgui$foodOverlayY(int top) {
+        var config = YogurGuiClient.CONFIG;
+        return config.enabled && config.hunger ? Math.max(0, config.topOffset) + 31 : top;
     }
 }

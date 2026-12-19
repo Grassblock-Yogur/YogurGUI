@@ -1,36 +1,17 @@
 package com.yogur.gui.mixin;
-
 import com.yogur.gui.YogurGuiClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.hud.BossBarHud;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.BossHealthOverlay;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 
-@Mixin(net.minecraft.client.gui.hud.InGameHud.class)
+@Mixin(BossHealthOverlay.class)
 public abstract class BossBarHudMixin {
-    @Redirect(
-            method = "renderBossBarHud",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/hud/BossBarHud;render(Lnet/minecraft/client/gui/DrawContext;)V"
-            ),
-            require = 1
-    )
-    private void yogurgui$renderBossBarAtBottom(BossBarHud bossBarHud, DrawContext context) {
-        if (!YogurGuiClient.CONFIG.enabled) {
-            bossBarHud.render(context);
-            return;
-        }
-
-        int originalTop = 12;
-        int targetTop = context.getScaledWindowHeight() - 60;
-        context.getMatrices().pushMatrix();
-        try {
-            context.getMatrices().translate(0.0F, targetTop - originalTop);
-            bossBarHud.render(context);
-        } finally {
-            context.getMatrices().popMatrix();
-        }
-    }
+ // Vanilla starts at y=12. The 5-pixel bar leaves 4 pixels below it;
+ // later rows grow upward and each name stays 9 pixels above its bar.
+ @ModifyArg(method="extractRenderState",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/components/BossHealthOverlay;extractBar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IILnet/minecraft/world/BossEvent;)V"),index=2,require=1)
+ private int yogurgui$barY(int y) { return YogurGuiClient.CONFIG.enabled ? Minecraft.getInstance().getWindow().getGuiScaledHeight() - 4 - 5 - (y - 12) : y; }
+ @ModifyArg(method="extractRenderState",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"),index=3,require=1)
+ private int yogurgui$nameY(int y) { return YogurGuiClient.CONFIG.enabled ? Minecraft.getInstance().getWindow().getGuiScaledHeight() - 4 - 5 - (y - 3) - 9 : y; }
 }

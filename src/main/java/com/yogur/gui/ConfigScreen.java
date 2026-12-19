@@ -1,37 +1,42 @@
 package com.yogur.gui;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
+import java.util.function.BooleanSupplier;
 
 public final class ConfigScreen extends Screen {
-    private final Screen parent;
-    public ConfigScreen(Screen parent) { super(Text.literal("YogurGUI")); this.parent = parent; }
-    @Override protected void init() {
-        int x = width / 2 - 100, y = Math.max(38, height / 2 - 114);
-        int step = Math.max(20, Math.min(25, (height - y - 24) / 9));
-        addDrawableChild(ButtonWidget.builder(label("Enable HUD", YogurGuiClient.CONFIG.enabled), b -> toggle("Enable HUD")).dimensions(x, y, 200, 20).build());
-        addDrawableChild(ButtonWidget.builder(label("Hotbar", YogurGuiClient.CONFIG.hotbar), b -> toggle("Hotbar")).dimensions(x, y += step, 200, 20).build());
-        addDrawableChild(ButtonWidget.builder(label("Health", YogurGuiClient.CONFIG.health), b -> toggle("Health")).dimensions(x, y += step, 200, 20).build());
-        addDrawableChild(ButtonWidget.builder(label("Hunger", YogurGuiClient.CONFIG.hunger), b -> toggle("Hunger")).dimensions(x, y += step, 200, 20).build());
-        addDrawableChild(ButtonWidget.builder(label("Armor", YogurGuiClient.CONFIG.armor), b -> toggle("Armor")).dimensions(x, y += step, 200, 20).build());
-        addDrawableChild(ButtonWidget.builder(label("Status effects", YogurGuiClient.CONFIG.statusEffects), b -> toggle("statusEffects")).dimensions(x, y += step, 200, 20).build());
-        int equipmentY = y += step;
-        var equipment = ButtonWidget.builder(label(EquipmentHud.externalHudPresent() ? "装备栏（uku 已接管）" : "内置装备栏", YogurGuiClient.CONFIG.equipmentHud), b -> toggle("equipmentHud")).dimensions(x, equipmentY, 200, 20).build();
-        equipment.active = !EquipmentHud.externalHudPresent();
-        addDrawableChild(equipment);
-        addDrawableChild(ButtonWidget.builder(Text.literal("耐久显示: " + YogurGuiClient.CONFIG.equipmentDurability), b -> {
-            var c = YogurGuiClient.CONFIG;
-            c.equipmentDurability = c.equipmentDurability == Config.DurabilityMode.NUMERIC ? Config.DurabilityMode.BAR : Config.DurabilityMode.NUMERIC;
-            c.save(); refreshScreen();
-        }).dimensions(x, y += step, 200, 20).build());
-        addDrawableChild(ButtonWidget.builder(label("Low durability warning", YogurGuiClient.CONFIG.equipmentWarning), b -> toggle("equipmentWarning")).dimensions(x, y += step, 200, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> returnToParent()).dimensions(x, y += step, 200, 20).build());
-    }
-    private Text label(String key, boolean value) { return Text.literal(key + ": " + (value ? "ON" : "OFF")); }
-    private void toggle(String key) { var c = YogurGuiClient.CONFIG; switch (key) { case "Enable HUD" -> c.enabled = !c.enabled; case "Hotbar" -> c.hotbar = !c.hotbar; case "Health" -> c.health = !c.health; case "Hunger" -> c.hunger = !c.hunger; case "Armor" -> c.armor = !c.armor; case "statusEffects" -> c.statusEffects = !c.statusEffects; case "equipmentHud" -> c.equipmentHud = !c.equipmentHud; case "equipmentWarning" -> c.equipmentWarning = !c.equipmentWarning; } c.save(); refreshScreen(); }
-    private void refreshScreen() { clearChildren(); init(); }
-    private void returnToParent() { client.setScreen(parent); }
-    @Override public void render(DrawContext context, int mouseX, int mouseY, float delta) { renderBackground(context, mouseX, mouseY, delta); context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 25, 0xFFFFFF); super.render(context, mouseX, mouseY, delta); }
+ private final Screen parent;
+ public ConfigScreen(Screen parent) { super(Component.literal("YogurGUI")); this.parent = parent; }
+ @Override protected void init() {
+  int x = width / 2 - 100, y = Math.max(38, height / 2 - 114);
+  int step = Math.max(20, Math.min(25, (height - y - 24) / 9));
+  Config c = YogurGuiClient.CONFIG;
+  addToggle(x,y,"Enable HUD", () -> c.enabled, () -> c.enabled = !c.enabled);
+  addToggle(x,y += step,"Hotbar", () -> c.hotbar, () -> c.hotbar = !c.hotbar);
+  addToggle(x,y += step,"Health", () -> c.health, () -> c.health = !c.health);
+  addToggle(x,y += step,"Hunger", () -> c.hunger, () -> c.hunger = !c.hunger);
+  addToggle(x,y += step,"Armor", () -> c.armor, () -> c.armor = !c.armor);
+  addToggle(x,y += step,"Status effects", () -> c.statusEffects, () -> c.statusEffects = !c.statusEffects);
+  Button equipment = addToggle(x,y += step,EquipmentHud.externalHudPresent() ? "Equipment HUD (managed by Uku)" : "Built-in equipment HUD", () -> c.equipmentHud, () -> c.equipmentHud = !c.equipmentHud);
+  equipment.active = !EquipmentHud.externalHudPresent();
+  addRenderableWidget(Button.builder(Component.literal("Durability display: " + c.equipmentDurability), b -> {
+   c.equipmentDurability = c.equipmentDurability == Config.DurabilityMode.NUMERIC ? Config.DurabilityMode.BAR : Config.DurabilityMode.NUMERIC;
+   c.save(); rebuildWidgets();
+  }).bounds(x,y += step,200,20).build());
+  addToggle(x,y += step,"Low durability warning", () -> c.equipmentWarning, () -> c.equipmentWarning = !c.equipmentWarning);
+  addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose()).bounds(x,y += step,200,20).build());
+ }
+ private Button addToggle(int x, int y, String name, BooleanSupplier value, Runnable toggle) {
+  return addRenderableWidget(Button.builder(Component.literal(name + ": " + (value.getAsBoolean() ? "ON" : "OFF")), b -> {
+   toggle.run(); YogurGuiClient.CONFIG.save(); rebuildWidgets();
+  }).bounds(x,y,200,20).build());
+ }
+ @Override public void onClose() { minecraft.gui.setScreen(parent); }
+ @Override public void extractRenderState(GuiGraphicsExtractor context,int mouseX,int mouseY,float delta) {
+  extractBackground(context,mouseX,mouseY,delta);
+  context.centeredText(font,title,width / 2,25,0xFFFFFFFF);
+  super.extractRenderState(context,mouseX,mouseY,delta);
+ }
 }

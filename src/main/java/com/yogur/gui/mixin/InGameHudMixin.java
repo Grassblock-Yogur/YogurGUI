@@ -1,119 +1,81 @@
 package com.yogur.gui.mixin;
 
+import com.yogur.gui.EquipmentHud;
 import com.yogur.gui.YogurGuiClient;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.hud.InGameHud;
-import net.minecraft.client.gui.hud.bar.Bar;
-import net.minecraft.text.Text;
-import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.Hud;
+import net.minecraft.client.gui.contextualbar.ContextualBar;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(InGameHud.class)
+@Mixin(Hud.class)
 public abstract class InGameHudMixin {
-    @Shadow protected abstract void renderHotbar(DrawContext context, RenderTickCounter tickCounter);
-    @Unique private static int yogurgui$statusBottom;
-
-    @Redirect(method = "renderMainHud", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/hud/InGameHud;renderHotbar(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/client/render/RenderTickCounter;)V"), require = 1)
-    private void yogurgui$renderHotbar(InGameHud hud, DrawContext context, RenderTickCounter tickCounter) {
-        yogurgui$statusBottom = YogurGuiClient.CONFIG.topOffset + 29;
-        int delta = YogurGuiClient.CONFIG.enabled
-                ? YogurGuiClient.CONFIG.topOffset - (context.getScaledWindowHeight() - 23) : 0;
-        context.getMatrices().pushMatrix();
-        try {
-            context.getMatrices().translate(0.0F, delta);
-            ((InGameHudMixin)(Object) hud).renderHotbar(context, tickCounter);
-        } finally {
-            context.getMatrices().popMatrix();
-        }
-        com.yogur.gui.EquipmentHud.render(context);
-    }
-
-    // Reflect sprite POSITIONS around the status baseline, never the sprites.
-    // Vanilla's upward-growing heart, armor, air and mount rows now grow down.
-    @Unique
-    private static int yogurgui$mirrorStatusY(int y) {
-        if (!YogurGuiClient.CONFIG.enabled) return y;
-        int vanillaBaseline = MinecraftClient.getInstance().getWindow().getScaledHeight() - 39;
-        int mirroredY = YogurGuiClient.CONFIG.topOffset + 31 + vanillaBaseline - y;
-        yogurgui$statusBottom = Math.max(yogurgui$statusBottom, mirroredY + 9);
-        return mirroredY;
-    }
-
-    @ModifyArg(method = {"drawHeart", "renderFood", "renderAirBubbles", "renderMountHealth"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/DrawContext;drawGuiTexture(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/util/Identifier;IIII)V"), index = 3, require = 1)
-    private int yogurgui$mirrorStatusSprite(int y) {
-        return yogurgui$mirrorStatusY(y);
-    }
-
-    @ModifyArg(method = "renderArmor", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/DrawContext;drawGuiTexture(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/util/Identifier;IIII)V"), index = 3, require = 1)
-    private static int yogurgui$mirrorArmorSprite(int y) {
-        return yogurgui$mirrorStatusY(y);
-    }
-
-    // Position the name below the lowest status sprite drawn this frame.
-    // Only change Y: preserve vanilla centering, rarity, background and fading.
-    @ModifyArg(method = "renderHeldItemTooltip", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithBackground(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/text/Text;IIII)V"), index = 3, require = 1)
-    private int yogurgui$moveHeldItemName(int y) {
-        return YogurGuiClient.CONFIG.enabled ? yogurgui$statusBottom + 4 : y;
-    }
-
-    // ActionBar uses the same original text, fade and tint, rendered in the top HUD area.
-    @Redirect(method = "renderOverlayMessage", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/DrawContext;drawTextWithBackground(Lnet/minecraft/client/font/TextRenderer;Lnet/minecraft/text/Text;IIII)V"), require = 1)
-    private void yogurgui$renderActionBarAtTop(DrawContext context, TextRenderer renderer, Text text, int x, int y, int width, int color) {
-        if (!YogurGuiClient.CONFIG.enabled) {
-            context.drawTextWithBackground(renderer, text, x, y, width, color);
-            return;
-        }
-        int targetY = YogurGuiClient.CONFIG.topOffset + 34;
-        context.drawTextWithBackground(renderer, text, x, targetY, width, color);
-    }
-
-    // Move the active bar (experience/jump/etc.) directly below the hotbar.
-    @Redirect(method = "renderMainHud", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/hud/bar/Bar;renderBar(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/client/render/RenderTickCounter;)V"), require = 1)
-    private void yogurgui$renderBar(Bar bar, DrawContext context, RenderTickCounter ticks) {
-        yogurgui$renderBarPart(bar, context, ticks, false);
-    }
-
-    @Redirect(method = "renderMainHud", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/hud/bar/Bar;renderAddons(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/client/render/RenderTickCounter;)V"), require = 1)
-    private void yogurgui$renderBarAddons(Bar bar, DrawContext context, RenderTickCounter ticks) {
-        yogurgui$renderBarPart(bar, context, ticks, true);
-    }
-
-    @Unique
-    private static void yogurgui$renderBarPart(Bar bar, DrawContext context, RenderTickCounter ticks, boolean addons) {
-        int delta = YogurGuiClient.CONFIG.enabled
-                ? YogurGuiClient.CONFIG.topOffset + 24 - (context.getScaledWindowHeight() - 29) : 0;
-        context.getMatrices().pushMatrix();
-        try {
-            context.getMatrices().translate(0.0F, delta);
-            if (addons) bar.renderAddons(context, ticks);
-            else bar.renderBar(context, ticks);
-        } finally {
-            context.getMatrices().popMatrix();
-        }
-    }
-
-    @Redirect(method = "renderMainHud", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/hud/bar/Bar;drawExperienceLevel(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/client/font/TextRenderer;I)V"), require = 1)
-    private void yogurgui$renderExperienceLevel(DrawContext context, TextRenderer renderer, int level) {
-        // Keep the level beside the bar instead of reserving an empty HUD row.
-        boolean enabled = YogurGuiClient.CONFIG.enabled;
-        int delta = enabled
-                ? YogurGuiClient.CONFIG.topOffset + 23 - (context.getScaledWindowHeight() - 35) : 0;
-        int textWidth = renderer.getWidth(net.minecraft.text.Text.translatable("gui.experience.level", level));
-        int originalX = (context.getScaledWindowWidth() - textWidth) / 2;
-        int targetX = (context.getScaledWindowWidth() - 182) / 2 + 182 + 4;
-        context.getMatrices().pushMatrix();
-        try {
-            context.getMatrices().translate(enabled ? targetX - originalX : 0.0F, delta);
-            Bar.drawExperienceLevel(context, renderer, level);
-        } finally {
-            context.getMatrices().popMatrix();
-        }
-    }
+ @Shadow protected abstract void extractItemHotbar(GuiGraphicsExtractor context, DeltaTracker ticks);
+ @Unique private static int yogurgui$statusBottom;
+ @Unique private static int yogurgui$top() { return Math.max(0,YogurGuiClient.CONFIG.topOffset); }
+ @Inject(method="extractHotbarAndDecorations",at=@At("HEAD"),require=1)
+ private void yogurgui$begin(GuiGraphicsExtractor context,DeltaTracker ticks,CallbackInfo ci) { yogurgui$statusBottom = yogurgui$top() + 29; }
+ @Redirect(method="extractHotbarAndDecorations",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/Hud;extractItemHotbar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"),require=1)
+ private void yogurgui$hotbar(Hud hud,GuiGraphicsExtractor context,DeltaTracker ticks) {
+  int delta = YogurGuiClient.CONFIG.enabled && YogurGuiClient.CONFIG.hotbar ? yogurgui$top() - (context.guiHeight() - 22) : 0;
+  context.pose().pushMatrix();
+  try { context.pose().translate(0,delta); ((InGameHudMixin)(Object)hud).extractItemHotbar(context,ticks); }
+  finally { context.pose().popMatrix(); }
+  EquipmentHud.render(context);
+ }
+ @Unique private static int yogurgui$mirror(int y) {
+  int baseline = Minecraft.getInstance().getWindow().getGuiScaledHeight() - 39;
+  int result = yogurgui$top() + 31 + baseline - y;
+  yogurgui$statusBottom = Math.max(yogurgui$statusBottom,result + 9);
+  return result;
+ }
+ @ModifyArg(method="extractHeart",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"),index=3,require=1)
+ private int yogurgui$heart(int y) { return YogurGuiClient.CONFIG.enabled && YogurGuiClient.CONFIG.health ? yogurgui$mirror(y) : y; }
+ @ModifyArg(method="extractFood",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"),index=3,require=1)
+ private int yogurgui$food(int y) { return YogurGuiClient.CONFIG.enabled && YogurGuiClient.CONFIG.hunger ? yogurgui$mirror(y) : y; }
+ @ModifyArg(method={"extractAirBubbles","extractVehicleHealth"},at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"),index=3,require=1)
+ private int yogurgui$status(int y) { return YogurGuiClient.CONFIG.enabled && YogurGuiClient.CONFIG.health ? yogurgui$mirror(y) : y; }
+ @ModifyArg(method="extractArmor",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"),index=3,require=1)
+ private static int yogurgui$armor(int y) { return YogurGuiClient.CONFIG.enabled && YogurGuiClient.CONFIG.armor ? yogurgui$mirror(y) : y; }
+ @ModifyArg(method="extractSelectedItemName",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/GuiGraphicsExtractor;textWithBackdrop(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIII)V"),index=3,require=1)
+ private int yogurgui$itemName(int y) { return YogurGuiClient.CONFIG.enabled ? yogurgui$statusBottom + 4 : y; }
+ // Vanilla has already translated to (width/2,height-68): offset in that space,
+ // preserving the original centered X, fading and animated color.
+ @Redirect(method="extractOverlayMessage",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/GuiGraphicsExtractor;textWithBackdrop(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIII)V"),require=1)
+ private void yogurgui$action(GuiGraphicsExtractor context,Font font,Component text,int x,int y,int width,int color) {
+  int delta = YogurGuiClient.CONFIG.enabled ? yogurgui$statusBottom + 18 - (context.guiHeight() - 68 + y) : 0;
+  context.pose().pushMatrix();
+  try { context.pose().translate(0,delta); context.textWithBackdrop(font,text,x,y,width,color); }
+  finally { context.pose().popMatrix(); }
+ }
+ @Redirect(method="extractHotbarAndDecorations",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"),require=1)
+ private void yogurgui$barBackground(ContextualBar bar,GuiGraphicsExtractor context,DeltaTracker ticks) { yogurgui$bar(bar,context,ticks,true); }
+ @Redirect(method="extractHotbarAndDecorations",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"),require=1)
+ private void yogurgui$barForeground(ContextualBar bar,GuiGraphicsExtractor context,DeltaTracker ticks) { yogurgui$bar(bar,context,ticks,false); }
+ @Unique private static void yogurgui$bar(ContextualBar bar,GuiGraphicsExtractor context,DeltaTracker ticks,boolean background) {
+  int delta = YogurGuiClient.CONFIG.enabled && YogurGuiClient.CONFIG.hotbar ? yogurgui$top() + 24 - (context.guiHeight() - 29) : 0;
+  context.pose().pushMatrix();
+  try { context.pose().translate(0,delta); if (background) bar.extractBackground(context,ticks); else bar.extractRenderState(context,ticks); }
+  finally { context.pose().popMatrix(); }
+ }
+ @Redirect(method="extractHotbarAndDecorations",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractExperienceLevel(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;I)V"),require=1)
+ private void yogurgui$level(GuiGraphicsExtractor context,Font font,int level) {
+  boolean enabled = YogurGuiClient.CONFIG.enabled && YogurGuiClient.CONFIG.hotbar;
+  int width = font.width(Component.translatable("gui.experience.level",level));
+  int dx = enabled ? (context.guiWidth() - 182) / 2 + 186 - (context.guiWidth() - width) / 2 : 0;
+  int dy = enabled ? yogurgui$top() + 23 - (context.guiHeight() - 35) : 0;
+  context.pose().pushMatrix();
+  try { context.pose().translate(dx,dy); ContextualBar.extractExperienceLevel(context,font,level); }
+  finally { context.pose().popMatrix(); }
+ }
 }

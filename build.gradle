@@ -1,28 +1,14 @@
-plugins {
-    id 'fabric-loom' version '1.13.3'
-    id 'maven-publish'
-}
-version = project.mod_version
-group = project.maven_group
-base { archivesName = project.archives_base_name }
-repositories {
-    mavenCentral()
-    maven { url = uri('https://maven.fabricmc.net/') }
-    maven { url = uri('https://maven.terraformersmc.com/releases/') }
-}
+plugins { id 'net.fabricmc.fabric-loom' version '1.15.5' }
+version = '1.0.31+mc26.3'
+group = 'com.yogur'
+base { archivesName = 'yogurgui' }
+repositories { maven { url = 'https://libraries.minecraft.net/'; metadataSources { mavenPom(); artifact() } }; mavenCentral(); maven { url = 'https://maven.terraformersmc.com/releases/' } }
 dependencies {
-    minecraft "com.mojang:minecraft:${minecraft_version}"
-    mappings "net.fabricmc:yarn:${yarn_mappings}:v2"
-    modImplementation 'net.fabricmc:fabric-loader:0.19.5'
-    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.141.6+1.21.11'
-    modCompileOnly 'com.terraformersmc:modmenu:17.0.0'
+ minecraft 'com.mojang:minecraft:26.3'
+ implementation 'net.fabricmc:fabric-loader:0.19.5'
+ implementation 'net.fabricmc.fabric-api:fabric-api:0.162.0+26.3'
+ compileOnly 'com.terraformersmc:modmenu:21.0.0'
 }
-processResources {
-    inputs.property 'version', project.version
-    filesMatching('fabric.mod.json') { expand version: project.version }
-}
-tasks.withType(JavaCompile).configureEach {
-    options.release = 21
-    options.encoding = 'UTF-8'
-}
+processResources { inputs.property 'version', project.version; filesMatching('fabric.mod.json') { expand version: project.version } }
 java { withSourcesJar() }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 25 }
