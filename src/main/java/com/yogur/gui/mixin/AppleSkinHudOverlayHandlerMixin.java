@@ -1,6 +1,7 @@
 package com.yogur.gui.mixin;
 
 import com.yogur.gui.YogurGuiClient;
+import net.fabricmc.loader.api.FabricLoader;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,8 +22,8 @@ public abstract class AppleSkinHudOverlayHandlerMixin {
     }
 
     private static int yogurgui$topFoodY(int originalTop) {
-        return YogurGuiClient.CONFIG.enabled
-                ? YogurGuiClient.CONFIG.topOffset + 31
+        return FabricLoader.getInstance().isModLoaded("appleskin") && YogurGuiClient.CONFIG.enabled && YogurGuiClient.CONFIG.hunger
+                ? Math.max(0, YogurGuiClient.CONFIG.topOffset) + 31
                 : originalTop;
     }
 }

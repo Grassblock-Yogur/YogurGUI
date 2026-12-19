@@ -1,6 +1,6 @@
 # YogurGUI
 
-A client-side Fabric mod that moves Minecraft’s survival HUD to the top of the screen. Configure the hotbar, health, hunger, armor, status effects, equipment HUD, and low durability warning with Mod Menu.
+A client-side Fabric mod that moves Minecraft’s survival HUD to the top of the screen. Configure the hotbar, health, hunger, armor, and status effects with Mod Menu. AppleSkin and Uku’s Armor HUD work as optional integrations when installed. YogurGUI does not include a replacement equipment HUD.
 
 ## Supported versions
 
@@ -34,4 +34,4 @@ Settings are stored in `config/yogurgui.json`. The Mod Menu screen saves setting
 
 ## License
 
-YogurGUI uses the MIT license. The bundled ArmorHUD component retains its license in `LICENSE-ArmorHUD`.
+YogurGUI uses the MIT license.

@@ -32,7 +32,6 @@ public abstract class InGameHudMixin {
         } finally {
             context.getMatrices().popMatrix();
         }
-        com.yogur.gui.EquipmentHud.render(context);
     }
 
     // Reflect sprite POSITIONS around the status baseline, never the sprites.
@@ -117,3 +116,4 @@ public abstract class InGameHudMixin {
         }
     }
 }
+
