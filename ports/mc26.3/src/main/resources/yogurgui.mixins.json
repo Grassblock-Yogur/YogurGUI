@@ -1,0 +1,1 @@
+{"required":true,"package":"com.yogur.gui.mixin","compatibilityLevel":"JAVA_25","client":["InGameHudMixin","PlayerListHudMixin","StatusEffectHudMixin","BossBarHudMixin","AppleSkinHudOverlayHandlerMixin"],"injectors":{"defaultRequire":1}}

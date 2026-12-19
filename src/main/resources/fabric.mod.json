@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "yogurgui",
+  "version": "${version}",
+  "name": "YogurGUI",
+  "description": "Moves the survival HUD to the top of the screen.",
+  "authors": ["YogurGUI"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.yogur.gui.YogurGuiClient"],
+    "modmenu": ["com.yogur.gui.ModMenuImpl"]
+  },
+  "mixins": ["yogurgui.mixins.json"],
+  "depends": { "fabricloader": ">=0.18.1", "minecraft": "~1.21.11", "fabric-api": "*" },
+  "suggests": { "modmenu": "*" }
+}

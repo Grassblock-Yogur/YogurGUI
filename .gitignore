@@ -22,3 +22,56 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Secrets and local settings
+.env
+.env.*
+*.env
+.envrc
+.venv/
+venv/
+env/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.local.properties
+local.properties
+credentials*
+secrets*
+*api_key*
+*apikey*
+*api-key*
+.npmrc
+.aws/
+.ssh/
+
+# Gradle and Minecraft
+.gradle/
+build/
+out/
+run/
+logs/
+*.log
+!**/gradle/wrapper/gradle-wrapper.jar
+/local-maven/
+/net/
+/shaderpacks/
+.narrafork/
+verification-results.txt
+
+# Editors and caches
+.idea/
+.vscode/
+*.iml
+__pycache__/
+.DS_Store
+Thumbs.db
+*.secret
+*.secrets
+*.token
+*.credentials
+*.env.*
+*secret*.properties
