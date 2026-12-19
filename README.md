@@ -15,4 +15,4 @@ Run `gradlew build` on Windows or `./gradlew build` on macOS and Linux. The JAR 
 
 ## License
 
-MIT. The ArmorHUD component retains its bundled license in `LICENSE-ArmorHUD`.
+MIT.
